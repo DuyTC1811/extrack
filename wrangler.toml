@@ -1,0 +1,14 @@
+name = "expense_tracker"
+main = "build/index.js"
+compatibility_date = "2026-12-02"
+
+[build]
+command = "cargo install -q \"worker-build@^0.9\" && worker-build --release"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "expense_tracker"
+database_id = "ae877166-e21f-412d-aa2f-9ecff0b9de65"
+
+[triggers]
+crons = ["0 19 * * *"]
