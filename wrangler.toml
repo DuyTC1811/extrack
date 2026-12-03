@@ -1,8 +1,8 @@
-name = "expense_tracker"
+name = "expense-tracker"
 main = "build/index.js"
 compatibility_date = "2026-12-02"
 
-# App chạy ở https://expense_tracker.<account>.workers.dev
+# App chạy ở https://expense-tracker.<account>.workers.dev
 workers_dev = true
 # Không tạo URL xem trước cho từng phiên bản: Google OAuth chỉ nhận redirect URI đã đăng ký
 preview_urls = true

@@ -8,6 +8,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ---------- tiền ----------
 const digits = (v) => v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
 const full = (n) => Math.abs(n).toLocaleString('vi-VN') + ' ₫';
+
 function short(n) {
     const a = Math.abs(n);
     const fix = (v, d, unit) => v.toFixed(d).replace(/\.?0+$/, '').replace('.', ',') + unit;
@@ -16,6 +17,7 @@ function short(n) {
     if (a >= 1e3) return Math.round(a / 1e3) + 'k';
     return String(a);
 }
+
 const signedShort = (n) => (n < 0 ? '−' : '+') + short(n);
 
 // ---------- gọi API: kèm X-XSRF-TOKEN, lỗi theo problem+json ----------
@@ -31,26 +33,30 @@ async function api(method, url, body, headers = {}) {
         headers: {
             Accept: 'application/json',
             'X-XSRF-TOKEN': xsrf(),
-            ...(body ? { 'Content-Type': 'application/json' } : {}),
+            ...(body ? {'Content-Type': 'application/json'} : {}),
             ...headers,
         },
         body: body ? JSON.stringify(body) : undefined,
     });
     if (res.status === 401) {
         location.href = '/login?returnTo=' + encodeURIComponent(location.pathname + location.search);
-        throw Object.assign(new Error('Phiên đã hết hạn'), { status: 401, data: {} });
+        throw Object.assign(new Error('Phiên đã hết hạn'), {status: 401, data: {}});
     }
     const data = res.status === 204 ? null : await res.json().catch(() => null);
     if (!res.ok) {
-        throw Object.assign(new Error((data && data.title) || 'Có lỗi, thử lại nhé'), { status: res.status, data: data || {} });
+        throw Object.assign(new Error((data && data.title) || 'Có lỗi, thử lại nhé'), {
+            status: res.status,
+            data: data || {}
+        });
     }
     return data;
 }
 
 // ---------- xin lại HTML từ server và thay một vùng ----------
 let swapCtl;
+
 async function fetchDoc(url, signal) {
-    const res = await fetch(url, { credentials: 'same-origin', signal });
+    const res = await fetch(url, {credentials: 'same-origin', signal});
     if (res.redirected && new URL(res.url).pathname === '/login') {
         location.href = res.url;
         return null;
@@ -79,6 +85,7 @@ const refreshPage = () => swap(location.pathname + location.search, $('#results'
 
 // ---------- toast ----------
 let toastTimer;
+
 function toast(msg, label, action) {
     const el = $('#toast');
     if (!el) return;
@@ -90,7 +97,10 @@ function toast(msg, label, action) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
-        b.addEventListener('click', () => { hide(); action(); });
+        b.addEventListener('click', () => {
+            hide();
+            action();
+        });
         el.append(b);
     }
     el.classList.add('on');
@@ -105,12 +115,18 @@ function openSheet(content) {
     sheet.replaceChildren(content);
     if (!sheet.open) sheet.showModal();
 }
-const closeSheet = () => { const s = $('#sheet'); if (s && s.open) s.close(); };
+
+const closeSheet = () => {
+    const s = $('#sheet');
+    if (s && s.open) s.close();
+};
 
 function openTx(row) {
     const d = JSON.parse(row.dataset.tx);
     const node = $('#tx-tpl').content.cloneNode(true);
-    $$('[data-f]', node).forEach((el) => { el.textContent = d[el.dataset.f]; });
+    $$('[data-f]', node).forEach((el) => {
+        el.textContent = d[el.dataset.f];
+    });
     const dot = $('[data-f=tag]', node);
     dot.style.background = d.bg;
     dot.style.color = d.fg;
@@ -133,13 +149,14 @@ const actions = {
     },
 
     async 'logout'() {
-        await api('POST', '/api/v1/auth/logout').catch(() => {});
+        await api('POST', '/api/v1/auth/logout').catch(() => {
+        });
         location.href = '/login';
     },
 
     // ----- Luồng 5: xoá mềm, ẩn ngay, Hoàn tác trong 4,5 giây -----
     async 'tx-delete'(el) {
-        const { id, title } = el.dataset;
+        const {id, title} = el.dataset;
         closeSheet();
         const row = $(`[data-tx-id="${id}"]`);
         if (row) row.hidden = true;
@@ -150,7 +167,9 @@ const actions = {
                 try {
                     await api('POST', `/api/v1/transactions/${id}/restore`);
                     await refreshPage();
-                } catch (err) { toast(err.message); }
+                } catch (err) {
+                    toast(err.message);
+                }
             });
         } catch (err) {
             if (row) row.hidden = false;
@@ -164,7 +183,9 @@ const actions = {
             const doc = await fetchDoc('/account');
             const body = doc && $('#account-body', doc);
             if (body) openSheet(body); else toast('Không mở được tài khoản');
-        } catch { toast('Mất kết nối, thử lại nhé'); }
+        } catch {
+            toast('Mất kết nối, thử lại nhé');
+        }
     },
 
     async 'invite-create'(el) {
@@ -174,7 +195,9 @@ const actions = {
             $('#invite-new-revoke').dataset.id = inv.id;
             $('#invite-new').hidden = false;
             el.hidden = true;
-        } catch (err) { toast(err.message); }
+        } catch (err) {
+            toast(err.message);
+        }
     },
 
     async 'invite-copy'() {
@@ -193,14 +216,19 @@ const actions = {
             await api('DELETE', `/api/v1/households/current/invites/${el.dataset.id}`);
             toast('Đã thu hồi link mời, link cũ không dùng được nữa');
             await actions['account-open']();
-        } catch (err) { toast(err.message); }
+        } catch (err) {
+            toast(err.message);
+        }
     },
 
     async 'user-remove'(el) {
         if (!el.classList.contains('confirm')) { // bấm lần 1: xin xác nhận
             el.classList.add('confirm');
             el.textContent = 'Chắc chắn gỡ?';
-            setTimeout(() => { el.classList.remove('confirm'); el.textContent = 'Gỡ'; }, 4000);
+            setTimeout(() => {
+                el.classList.remove('confirm');
+                el.textContent = 'Gỡ';
+            }, 4000);
             return;
         }
         const name = el.dataset.name;
@@ -208,7 +236,9 @@ const actions = {
             await api('DELETE', `/api/v1/households/current/users/${el.dataset.id}`);
             toast(`Đã gỡ ${name} khỏi sổ, mọi thiết bị của ${name} bị đăng xuất`);
             await actions['account-open']();
-        } catch (err) { toast(err.message); }
+        } catch (err) {
+            toast(err.message);
+        }
     },
 
     async 'session-revoke'(el) {
@@ -216,7 +246,9 @@ const actions = {
             await api('DELETE', `/api/v1/auth/sessions/${el.dataset.id}`);
             toast(`Đã đăng xuất ${el.dataset.device}`);
             await actions['account-open']();
-        } catch (err) { toast(err.message); }
+        } catch (err) {
+            toast(err.message);
+        }
     },
 
     async 'sessions-revoke-others'() {
@@ -224,7 +256,9 @@ const actions = {
             const r = await api('POST', '/api/v1/auth/sessions/revoke-others');
             toast(`Đã đăng xuất ${r.revoked} thiết bị khác`);
             await actions['account-open']();
-        } catch (err) { toast(err.message); }
+        } catch (err) {
+            toast(err.message);
+        }
     },
 
     // ----- Luồng 8: nhận lời mời -----
@@ -253,7 +287,9 @@ document.addEventListener('click', (e) => {
 });
 
 // Chạm nền tối ngoài sheet thì đóng
-document.addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('click', (e) => {
+    if (e.target.id === 'sheet') closeSheet();
+});
 
 // =====================================================================
 // Màn Nhập (Luồng 1, 2, 3)
@@ -288,8 +324,11 @@ function initForm(form) {
     }
 
     function clearErrors() {
-        $$('.field-err', form).forEach((el) => { el.textContent = ''; });
+        $$('.field-err', form).forEach((el) => {
+            el.textContent = '';
+        });
     }
+
     function showError(field, msg) {
         const el = $(`[data-err="${field}"]`, form);
         if (!el) return toast(msg);
@@ -353,9 +392,9 @@ function initForm(form) {
         if (!name) return toast('Nhập tên danh mục trước nhé!');
         const k = kind();
         try {
-            const c = await api('POST', '/api/v1/categories', { kind: k, name });
+            const c = await api('POST', '/api/v1/categories', {kind: k, name});
             const opt = new Option(c.name, c.id, true, true);
-            Object.assign(opt.dataset, { tag: c.tag, bg: c.chipBg, fg: c.chipFg });
+            Object.assign(opt.dataset, {tag: c.tag, bg: c.chipBg, fg: c.chipFg});
             catSelect().append(opt);
             paintDot(catSelect());
             toast(`Đã thêm danh mục “${c.name}”`);
@@ -380,13 +419,20 @@ function initForm(form) {
         const input = $('#f-newmember', form);
         const name = input.value.trim().replace(/\s+/g, ' ');
         if (!name) return toast('Nhập tên người trước nhé!');
-        const pick = (id) => { const r = $(`input[name=memberId][value="${id}"]`, form); if (r) r.checked = true; };
+        const pick = (id) => {
+            const r = $(`input[name=memberId][value="${id}"]`, form);
+            if (r) r.checked = true;
+        };
         try {
-            const m = await api('POST', '/api/v1/members', { name });
+            const m = await api('POST', '/api/v1/members', {name});
             const label = document.createElement('label');
             label.className = 'pick';
-            const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'memberId', value: m.id });
-            const chip = Object.assign(document.createElement('span'), { className: 'chip', textContent: m.name });
+            const radio = Object.assign(document.createElement('input'), {
+                type: 'radio',
+                name: 'memberId',
+                value: m.id
+            });
+            const chip = Object.assign(document.createElement('span'), {className: 'chip', textContent: m.name});
             label.append(radio, chip);
             $('[data-target=add-member]', form).before(label);
             pick(m.id);
@@ -424,13 +470,15 @@ function initForm(form) {
         idemKey = idemKey || crypto.randomUUID();
         save.disabled = true;
         try {
-            const tx = await api('POST', '/api/v1/transactions', body, { 'Idempotency-Key': idemKey });
+            const tx = await api('POST', '/api/v1/transactions', body, {'Idempotency-Key': idemKey});
             idemKey = null;
             amt.value = '';
             $('#f-note', form).value = '';
             refresh();
-            toast(`Đã ghi ${tx.kind === 'income' ? '+' : '−'}${full(tx.amount)} · ${tx.category.name}`, 'Xem', () => { location.href = '/list'; });
-            swap('/', '#recent');
+            toast(`Đã ghi ${tx.kind === 'income' ? '+' : '−'}${full(tx.amount)} · ${tx.category.name}`, 'Xem', () => {
+                location.href = '/list';
+            });
+            await swap('/', '#recent');
         } catch (err) {
             if (err.status === 422 && err.data.errors) err.data.errors.forEach((x) => showError(x.field, x.message));
             else if (err.status) toast(err.message);
@@ -459,8 +507,13 @@ function initList(filter) {
         clearTimeout(timer);
         timer = setTimeout(go, 300); // debounce khi gõ tìm
     });
-    filter.addEventListener('change', (e) => { if (e.target.type !== 'search') go(); });
-    filter.addEventListener('submit', (e) => { e.preventDefault(); go(); });
+    filter.addEventListener('change', (e) => {
+        if (e.target.type !== 'search') go();
+    });
+    filter.addEventListener('submit', (e) => {
+        e.preventDefault();
+        go();
+    });
 }
 
 async function loadMore(btn) {
