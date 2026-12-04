@@ -11,11 +11,12 @@ use worker::*;
 
 const CSS: &str = include_str!("../assets/app.css");
 const JS: &str = include_str!("../assets/app.js");
+const LOGO: &[u8] = include_bytes!("../assets/logo.png");
 
-/// FNV-1a của CSS + JS, tính lúc biên dịch → ?v= đổi mỗi khi asset đổi, cache immutable không giữ bản cũ
+/// FNV-1a của CSS + JS + logo, tính lúc biên dịch → ?v= đổi mỗi khi asset đổi, cache immutable không giữ bản cũ
 pub(crate) const ASSET_V: u64 = {
     let mut h: u64 = 0xcbf29ce484222325;
-    let parts = [CSS.as_bytes(), JS.as_bytes()];
+    let parts = [CSS.as_bytes(), JS.as_bytes(), LOGO];
     let mut p = 0;
     while p < parts.len() {
         let b = parts[p];
@@ -93,6 +94,13 @@ fn asset(body: &str, content_type: &str) -> Result<Response> {
     Ok(resp)
 }
 
+fn logo() -> Result<Response> {
+    let mut resp = Response::from_bytes(LOGO.to_vec())?;
+    resp.headers_mut().set("Content-Type", "image/png")?;
+    resp.headers_mut().set("Cache-Control", "public, max-age=31536000, immutable")?;
+    Ok(resp)
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let resp = Router::new()
@@ -105,7 +113,9 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/join/:token", pages::join)
         .get("/app.css", |_, _| asset(CSS, "text/css; charset=utf-8"))
         .get("/app.js", |_, _| asset(JS, "text/javascript; charset=utf-8"))
-        // ---------- Đăng nhập Google + RISC ----------
+        .get("/logo.png", |_, _| logo())
+        // Trình duyệt tự xin /favicon.ico khi chưa đọc thẻ <link rel=icon>; PNG ở đây vẫn hiển thị được
+        .get("/favicon.ico", |_, _| logo())        // ---------- Đăng nhập Google + RISC ----------
         .get_async("/oauth2/authorization/google", google_start)
         .get_async("/login/oauth2/code/google", google_callback)
         .post_async("/security/google-risc", google_risc)

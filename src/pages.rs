@@ -54,6 +54,8 @@ fn document(title: &str, body: Markup) -> Markup {
                 meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover";
                 meta name="theme-color" content="#f5ead8";
                 title { (title) " · Sổ thu chi" }
+                link rel="icon" type="image/png" href={ "/logo.png?v=" (format!("{:x}", crate::ASSET_V)) };
+                link rel="apple-touch-icon" href={ "/logo.png?v=" (format!("{:x}", crate::ASSET_V)) };
                 link rel="preconnect" href="https://fonts.gstatic.com" crossorigin;
                 link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Figtree:wght@400;600;700&display=swap";
                 link rel="stylesheet" href={ "/app.css?v=" (format!("{:x}", crate::ASSET_V)) };
@@ -79,6 +81,9 @@ fn shell(c: &Ctx, tab: Tab, title: &str, month: Option<(Month, &str)>, main: Mar
         html! {
             div.app {
                 header.head {
+                    a.logo href="/" aria-label="Sổ thu chi — về màn Nhập" {
+                        img src={ "/logo.png?v=" (format!("{:x}", crate::ASSET_V)) } alt="" width="36" height="36";
+                    }
                     div.grow {
                         div.sub { "Sổ thu chi nhà mình" }
                         h1 { (title) }
@@ -507,6 +512,7 @@ fn login_view(error: Option<&str>, return_to: &str, invite: Option<&InvitePrevie
                         }
                     }
                     div {
+                        img.login-logo src={ "/logo.png?v=" (format!("{:x}", crate::ASSET_V)) } alt="Logo Sổ thu chi" width="64" height="64";
                         h1 { "Sổ thu chi nhà mình" }
                         p { "Ghi một khoản trong vài giây. Cả nhà cùng xem sao kê và báo cáo, mỗi người trên điện thoại của mình." }
                     }
