@@ -609,6 +609,40 @@ h1, h2 {
     flex: none
 }
 
+.date-pick {
+    position: relative;
+    flex: 1;
+    min-width: 0
+}
+
+.date-pick .input {
+    display: flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums
+}
+
+.date-native {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    font-size: 16px;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer
+}
+
+.date-pick:has(.date-native:focus-visible) .input {
+    border-color: var(--accent)
+}
+
 .cat-pick {
     position: relative;
     flex: 1;

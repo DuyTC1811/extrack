@@ -466,7 +466,7 @@ struct CountRow {
     c: i64,
 }
 
-/// POST /api/v1/categories — INSERT luôn, để UNIQUE (household_id, name_key) quyết định trùng tên
+/// POST /api/v1/categories — INSERT luôn, để UNIQUE (household_id, name_key) quyết định trùng tên (name_key của danh mục là mã, VD HOA_DON_NHA)
 pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResult<Response> {
     let db = ctx.env.d1("DB")?;
     let c = auth::member(&req, &db).await?;
@@ -483,7 +483,10 @@ pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResu
         return Err(ApiError::validation(&errs));
     }
 
-    let key = util::name_key(&name);
+    let code = util::name_code(&name);
+    if code.is_empty() {
+        return Err(ApiError::validation(&[("name", "Tên danh mục cần có chữ hoặc số")]));
+    }
     let custom = db
         .prepare("SELECT COUNT(*) AS c FROM category WHERE household_id = ?1 AND is_system = 0")
         .bind(&[n(c.hh)])?
@@ -497,7 +500,7 @@ pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResu
             "INSERT INTO category (household_id, kind, name, name_key, tag, chip_bg, chip_fg, chart_color, sort_order)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) RETURNING {CATEGORY_COLS}"
         ))
-        .bind(&[n(c.hh), s(&b.kind), s(&name), s(&key), s(&util::initials(&name)), s(bg), s(fg), s(chart), n(100 + custom)])?
+        .bind(&[n(c.hh), s(&b.kind), s(&name), s(&code), s(&util::initials(&name)), s(bg), s(fg), s(chart), n(100 + custom)])?
         .first::<Category>(None)
         .await;
     match inserted {
@@ -512,7 +515,7 @@ pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResu
                 .prepare(&format!(
                     "SELECT {CATEGORY_COLS} FROM category WHERE household_id = ?1 AND name_key = ?2"
                 ))
-                .bind(&[n(c.hh), s(&key)])?
+                .bind(&[n(c.hh), s(&code)])?
                 .first::<Category>(None)
                 .await?;
             Err(ApiError::new(409, "CATEGORY_EXISTS", "Danh mục đã tồn tại")
@@ -567,15 +570,15 @@ pub async fn create_member(mut req: Request, ctx: RouteContext<()>) -> ApiResult
     }
 }
 
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+/// Thiếu trường nào thì về giá trị rỗng → báo lỗi đúng trường đó thay vì "Body sai định dạng"
+#[derive(Deserialize, Serialize, Default)]
+#[serde(rename_all = "camelCase", default)]
 struct TxIn {
     kind: String,
     amount: i64,
     occurred_on: String,
     category_id: i64,
     member_id: i64,
-    #[serde(default)]
     note: Option<String>,
 }
 
@@ -638,11 +641,23 @@ pub async fn create_transaction(mut req: Request, ctx: RouteContext<()>) -> ApiR
     } else if b.amount > 99_999_999_999 {
         errs.push(("amount", "Số tiền quá lớn"));
     }
-    if util::parse_date(&b.occurred_on).is_none() {
+    if b.occurred_on.is_empty() {
+        errs.push(("occurredOn", "Chọn ngày phát sinh"));
+    } else if util::parse_date(&b.occurred_on).is_none() {
         errs.push(("occurredOn", "Ngày không tồn tại"));
+    } else if b.occurred_on > util::today_vn() {
+        errs.push(("occurredOn", "Không ghi được ngày trong tương lai"));
     }
-    if b.note.as_ref().is_some_and(|v| v.chars().count() > 200) {
-        errs.push(("note", "Ghi chú tối đa 200 ký tự"));
+    if b.category_id <= 0 {
+        errs.push(("categoryId", "Chọn danh mục"));
+    }
+    if b.member_id <= 0 {
+        errs.push(("memberId", "Chọn người chi/thu"));
+    }
+    match &b.note {
+        None => errs.push(("note", "Nhập ghi chú")),
+        Some(v) if v.chars().count() > 200 => errs.push(("note", "Ghi chú tối đa 200 ký tự")),
+        _ => {}
     }
     if !errs.is_empty() {
         return Err(ApiError::validation(&errs));

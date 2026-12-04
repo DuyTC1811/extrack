@@ -12,6 +12,24 @@ use worker::*;
 const CSS: &str = include_str!("../assets/app.css");
 const JS: &str = include_str!("../assets/app.js");
 
+/// FNV-1a của CSS + JS, tính lúc biên dịch → ?v= đổi mỗi khi asset đổi, cache immutable không giữ bản cũ
+pub(crate) const ASSET_V: u64 = {
+    let mut h: u64 = 0xcbf29ce484222325;
+    let parts = [CSS.as_bytes(), JS.as_bytes()];
+    let mut p = 0;
+    while p < parts.len() {
+        let b = parts[p];
+        let mut i = 0;
+        while i < b.len() {
+            h ^= b[i] as u64;
+            h = h.wrapping_mul(0x100000001b3);
+            i += 1;
+        }
+        p += 1;
+    }
+    h
+};
+
 /// Bọc handler API: POST/DELETE phải qua CSRF, lỗi ApiError → problem+json
 macro_rules! api_handlers {
     ($($name:ident => $f:path),* $(,)?) => {$(
@@ -70,7 +88,7 @@ open_handlers! {
 fn asset(body: &str, content_type: &str) -> Result<Response> {
     let mut resp = Response::ok(body)?;
     resp.headers_mut().set("Content-Type", content_type)?;
-    // URL có ?v=<version crate> nên cache lâu được
+    // URL có ?v=<băm nội dung asset> nên cache lâu được
     resp.headers_mut().set("Cache-Control", "public, max-age=31536000, immutable")?;
     Ok(resp)
 }

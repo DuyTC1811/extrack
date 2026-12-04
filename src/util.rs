@@ -106,6 +106,14 @@ pub fn prev_day(date: &str) -> String {
     }
 }
 
+/// "2026-12-03" -> "03/12/2026"
+pub fn dmy(date: &str) -> String {
+    match parse_date(date) {
+        Some((y, m, d)) => format!("{d:02}/{m:02}/{y}"),
+        None => date.to_string(),
+    }
+}
+
 /// "Hôm nay · Thứ tư, 02/12" — tiêu đề nhóm ngày trong Sao kê
 pub fn day_title(date: &str, today: &str) -> String {
     let Some((y, m, d)) = parse_date(date) else { return date.to_string() };
@@ -247,9 +255,40 @@ pub fn normalize_name(v: &str) -> String {
     v.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// "THÚ CƯNG" -> "thú cưng" (to_lowercase của Rust gộp được cả chữ có dấu)
+/// "THÚ CƯNG" -> "thú cưng" (to_lowercase của Rust gộp được cả chữ có dấu) — khoá trùng tên của member
 pub fn name_key(v: &str) -> String {
     normalize_name(v).to_lowercase()
+}
+
+/// Chữ tiếng Việt có dấu (dựng sẵn, NFC) và chữ Latin tương ứng — cùng thứ tự từng ký tự.
+/// Giữ khớp với migrations/0002_category_name_key_code.sql.
+const VN_FROM: &str = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ\
+                       ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ";
+const VN_TO: &str = "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd\
+                     AAAAAAAAAAAAAAAAAEEEEEEEEEEEIIIIIOOOOOOOOOOOOOOOOOUUUUUUUUUUUYYYYYD";
+
+/// "Hoá đơn nhà" -> "HOA_DON_NHA", "Chợ & ăn uống" -> "CHO_AN_UONG" — mã danh mục (lưu ở category.name_key).
+/// Bỏ dấu, viết hoa, mọi ký tự không phải chữ/số thành một dấu gạch dưới.
+pub fn name_code(v: &str) -> String {
+    let mut out = String::new();
+    let mut gap = false;
+    for ch in v.chars() {
+        // Dấu thanh rời (chuỗi NFD) thì bỏ, chữ gốc đứng trước đã được giữ
+        if ('\u{0300}'..='\u{036f}').contains(&ch) {
+            continue;
+        }
+        let ch = VN_FROM.chars().position(|c| c == ch).and_then(|i| VN_TO.chars().nth(i)).unwrap_or(ch);
+        if ch.is_ascii_alphanumeric() {
+            if gap && !out.is_empty() {
+                out.push('_');
+            }
+            gap = false;
+            out.push(ch.to_ascii_uppercase());
+        } else {
+            gap = true;
+        }
+    }
+    out
 }
 
 /// "Thú cưng" -> "TC", "Chợ & ăn uống" -> "CA"
@@ -406,5 +445,22 @@ pub async fn rate_limit(
             Err(e)
         }
         _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod name_code_tests {
+    use super::*;
+
+    #[test]
+    fn name_code_bo_dau_viet_hoa() {
+        assert_eq!(VN_FROM.chars().count(), VN_TO.chars().count());
+        assert_eq!(name_code("Hoá đơn nhà"), "HOA_DON_NHA");
+        assert_eq!(name_code("Chợ & ăn uống"), "CHO_AN_UONG");
+        assert_eq!(name_code("  Đi   lại "), "DI_LAI");
+        assert_eq!(name_code("Sức khoẻ"), "SUC_KHOE");
+        assert_eq!(name_code("Hoa\u{0301} NFD"), "HOA_NFD");
+        assert_eq!(name_code("!!!"), "");
+        assert_eq!(dmy("2026-12-03"), "03/12/2026");
     }
 }

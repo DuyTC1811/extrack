@@ -299,6 +299,15 @@ function initForm(form) {
     const hint = $('#f-amt-hint', form);
     const save = $('#save-btn', form);
     const date = $('#f-date', form);
+    const dateShow = $('#f-date-show', form);
+    // Bấm vào đâu trên ô cũng mở lịch (Chrome desktop mặc định chỉ mở khi bấm icon)
+    date.addEventListener('click', () => {
+        try {
+            date.showPicker();
+        } catch {
+            /* trình duyệt cũ: để hành vi mặc định */
+        }
+    });
     let idemKey = null; // giữ nguyên khi bấm Lưu lại sau lỗi mạng → server không ghi trùng
 
     const kind = () => $('input[name=kind]:checked', form).value;
@@ -321,6 +330,7 @@ function initForm(form) {
         hint.textContent = n ? short(n) + (inc ? ' thu vào' : ' chi ra') : 'Chạm để nhập';
         save.textContent = n ? `Lưu ${inc ? 'khoản thu' : 'khoản chi'} ${short(n)}` : 'Lưu vào sổ';
         $$('[data-date]', form).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.date === date.value)));
+        dateShow.textContent = date.value ? date.value.split('-').reverse().join('/') : 'dd/mm/yyyy';
     }
 
     function clearErrors() {
@@ -454,18 +464,31 @@ function initForm(form) {
         e.preventDefault();
         clearErrors();
         const n = amount();
-        if (!n) {
-            showError('amount', 'Nhập số tiền để lưu');
-            return amt.focus();
-        }
         const member = $('input[name=memberId]:checked', form);
+        const note = $('#f-note', form);
+        const today = date.max;
+        // Kiểm tra đủ mọi trường trước khi gửi; server vẫn kiểm tra lại
+        const errs = [];
+        if (!n) errs.push(['amount', 'Nhập số tiền để lưu', amt]);
+        if (!catSelect().value) errs.push(['categoryId', 'Chọn danh mục', catSelect()]);
+        if (!date.value) errs.push(['occurredOn', 'Chọn ngày phát sinh', date]);
+        else if (today && date.value > today) errs.push(['occurredOn', 'Không ghi được ngày trong tương lai', date]);
+        if (!member) errs.push(['memberId', 'Chọn người chi/thu', $('#member-chips', form)]);
+        if (!note.value.trim()) errs.push(['note', 'Nhập ghi chú', note]);
+        if (errs.length) {
+            errs.forEach(([field, msg]) => showError(field, msg));
+            const first = errs[0][2];
+            first.scrollIntoView({block: 'center', behavior: 'smooth'});
+            if (first.focus && first !== date) first.focus({preventScroll: true});
+            return;
+        }
         const body = {
             kind: kind(),
             amount: n,
             occurredOn: date.value,
             categoryId: Number(catSelect().value),
-            memberId: member ? Number(member.value) : 0,
-            note: $('#f-note', form).value.trim() || null,
+            memberId: Number(member.value),
+            note: note.value.trim(),
         };
         idemKey = idemKey || crypto.randomUUID();
         save.disabled = true;

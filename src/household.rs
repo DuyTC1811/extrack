@@ -7,16 +7,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use worker::*;
 
-/// 8 danh mục có sẵn cho sổ mới: kind, name, name_key, tag, chip_bg, chip_fg, chart_color, sort_order
+/// 8 danh mục có sẵn cho sổ mới: kind, name, name_key (mã), tag, chip_bg, chip_fg, chart_color, sort_order
 const DEFAULT_CATEGORIES: &str = "
-  ('expense', 'Chợ & ăn uống', 'chợ & ăn uống', 'CA', '#ffe1d0', '#8c491a', '#c67139', 1),
-  ('expense', 'Hoá đơn nhà',   'hoá đơn nhà',   'HĐ', '#eee7db', '#474238', '#3d472b', 2),
-  ('expense', 'Con cái',       'con cái',       'CC', '#ffc6a5', '#643312', '#8c491a', 3),
-  ('expense', 'Đi lại',        'đi lại',        'ĐL', '#e1eecc', '#3d472b', '#7d9450', 4),
-  ('expense', 'Giải trí',      'giải trí',      'GT', '#ffe1d0', '#8c491a', '#e0a370', 5),
-  ('expense', 'Sức khoẻ',      'sức khoẻ',      'SK', '#ccdbb2', '#272e1b', '#5d5448', 6),
-  ('income',  'Lương',         'lương',         'LG', '#e1eecc', '#3d472b', '#3d472b', 7),
-  ('income',  'Thu khác',      'thu khác',      'TK', '#ccdbb2', '#272e1b', '#7d9450', 8)";
+  ('expense', 'Chợ & ăn uống', 'CHO_AN_UONG',   'CA', '#ffe1d0', '#8c491a', '#c67139', 1),
+  ('expense', 'Hoá đơn nhà',   'HOA_DON_NHA',   'HĐ', '#eee7db', '#474238', '#3d472b', 2),
+  ('expense', 'Con cái',       'CON_CAI',       'CC', '#ffc6a5', '#643312', '#8c491a', 3),
+  ('expense', 'Đi lại',        'DI_LAI',        'ĐL', '#e1eecc', '#3d472b', '#7d9450', 4),
+  ('expense', 'Giải trí',      'GIAI_TRI',      'GT', '#ffe1d0', '#8c491a', '#e0a370', 5),
+  ('expense', 'Sức khoẻ',      'SUC_KHOE',      'SK', '#ccdbb2', '#272e1b', '#5d5448', 6),
+  ('income',  'Lương',         'LUONG',         'LG', '#e1eecc', '#3d472b', '#3d472b', 7),
+  ('income',  'Thu khác',      'THU_KHAC',      'TK', '#ccdbb2', '#272e1b', '#7d9450', 8)";
 
 #[derive(Deserialize)]
 struct HouseholdIdRow {
@@ -43,7 +43,7 @@ pub async fn create_household(db: &D1Database, user_id: i64, given: &str) -> Api
             ))
                 .bind(&[n(user_id)])?,
             db.prepare(&format!(
-                "INSERT INTO category (household_id, kind, name, name_key, tag, chip_bg, chip_fg, chart_color, is_system, sort_order)
+                "INSERT INTO category (household_id, kind, name, name_key (mã), tag, chip_bg, chip_fg, chart_color, is_system, sort_order)
                  SELECT {hh}, column1, column2, column3, column4, column5, column6, column7, 1, column8
                  FROM (VALUES {DEFAULT_CATEGORIES})"
             ))

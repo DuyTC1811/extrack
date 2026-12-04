@@ -8,7 +8,6 @@ use crate::util::{self, Month};
 use maud::{html, Markup, DOCTYPE};
 use worker::*;
 
-const V: &str = env!("CARGO_PKG_VERSION");
 const ICON_FORM: &str = "M12 5v14M5 12h14";
 const ICON_LIST: &str = "M4 7h16M4 12h16M4 17h10";
 const ICON_REPORT: &str = "M12 3a9 9 0 1 0 9 9h-9z M15 3.5A9 9 0 0 1 20.5 9H15z";
@@ -57,8 +56,8 @@ fn document(title: &str, body: Markup) -> Markup {
                 title { (title) " · Sổ thu chi" }
                 link rel="preconnect" href="https://fonts.gstatic.com" crossorigin;
                 link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Figtree:wght@400;600;700&display=swap";
-                link rel="stylesheet" href={ "/app.css?v=" (V) };
-                script src={ "/app.js?v=" (V) } defer {}
+                link rel="stylesheet" href={ "/app.css?v=" (format!("{:x}", crate::ASSET_V)) };
+                script src={ "/app.js?v=" (format!("{:x}", crate::ASSET_V)) } defer {}
             }
             body {
                 (body)
@@ -181,7 +180,7 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
             div {
                 div.amt-box {
                     label.eyebrow.muted for="f-amt" { "Số tiền (₫)" }
-                    input #f-amt .amt-in inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="f-amt-hint";
+                    input #f-amt .amt-in required inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="f-amt-hint";
                     div #f-amt-hint .amt-hint data-err="amount" { "Chạm để nhập" }
                 }
                 div.quick {
@@ -200,7 +199,7 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
                             @if let Some(first) = list.first() {
                                 span.dot.cat-dot aria-hidden="true" style={ "background:" (first.chip_bg) ";color:" (first.chip_fg) } { (first.tag) }
                             }
-                            select.input.fld.sel id={ "f-cat-" (kind) } aria-label="Danh mục" {
+                            select.input.fld.sel id={ "f-cat-" (kind) } required aria-label="Danh mục" {
                                 @for cat in &list {
                                     option value=(cat.id) data-tag=(cat.tag) data-bg=(cat.chip_bg) data-fg=(cat.chip_fg) { (cat.name) }
                                 }
@@ -222,7 +221,11 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
             div {
                 label.lbl for="f-date" { "Ngày phát sinh" }
                 div.date-row {
-                    input #f-date .input.fld type="date" value=(today) max=(today);
+                    // Ô date gốc hiển thị theo locale trình duyệt → phủ trong suốt lên ô dd/mm/yyyy
+                    div.date-pick {
+                        span #f-date-show .input.fld aria-hidden="true" { (util::dmy(today)) }
+                        input #f-date .date-native type="date" required value=(today) max=(today);
+                    }
                     button.chip type="button" data-date=(today) aria-pressed="true" { "Hôm nay" }
                     button.chip type="button" data-date=(yesterday) aria-pressed="false" { "Hôm qua" }
                 }
@@ -234,7 +237,7 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
                 div #member-chips .chips {
                     @for m in members {
                         label.pick {
-                            input type="radio" name="memberId" value=(m.id) checked[Some(m.id) == default_member];
+                            input type="radio" name="memberId" required value=(m.id) checked[Some(m.id) == default_member];
                             span.chip { (m.name) }
                         }
                     }
@@ -250,8 +253,8 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
             }
 
             div {
-                label.lbl for="f-note" { "Ghi chú " span.muted.normal { "(không bắt buộc)" } }
-                input #f-note .input.fld maxlength="200" enterkeyhint="done" placeholder="VD: chợ chiều, xăng xe…";
+                label.lbl for="f-note" { "Ghi chú" }
+                input #f-note .input.fld required maxlength="200" enterkeyhint="done" placeholder="VD: chợ chiều, xăng xe…";
                 div.field-err data-err="note" {}
             }
 
