@@ -17,3 +17,11 @@ database_id = "ae877166-e21f-412d-aa2f-9ecff0b9de65"
 
 [triggers]
 crons = ["0 19 * * *"]
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
