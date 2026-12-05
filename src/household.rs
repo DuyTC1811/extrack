@@ -9,7 +9,7 @@ use worker::*;
 
 /// 8 danh mục có sẵn cho sổ mới: kind, name, name_key (mã), tag, chip_bg, chip_fg, chart_color, sort_order
 const DEFAULT_CATEGORIES: &str = "
-  ('expense', 'Chợ & ăn uống', 'CHO_AN_UONG',   'CA', '#ffe1d0', '#8c491a', '#c67139', 1),
+  ('expense', 'Ăn uống',       'AN_UONG',       'AU', '#ffe1d0', '#8c491a', '#c67139', 1),
   ('expense', 'Hoá đơn nhà',   'HOA_DON_NHA',   'HĐ', '#eee7db', '#474238', '#3d472b', 2),
   ('expense', 'Con cái',       'CON_CAI',       'CC', '#ffc6a5', '#643312', '#8c491a', 3),
   ('expense', 'Đi lại',        'DI_LAI',        'ĐL', '#e1eecc', '#3d472b', '#7d9450', 4),
