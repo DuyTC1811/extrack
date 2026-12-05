@@ -333,11 +333,19 @@ function initForm(form) {
     const quickRow = $('#amt-quick', form);
 
     // Số gõ vào dưới 1.000 gần như luôn là viết tắt → đưa ra 4 mức nghìn / chục nghìn / trăm nghìn / triệu
+    // Lần chạm đầu làm ô số tiền mất focus → sự kiện change → refresh(). Nếu lúc đó dựng lại các nút,
+    // nút đang được chạm bị gỡ khỏi trang và trình duyệt bỏ luôn cú click → phải chạm lần hai.
+    // Vì vậy chỉ dựng lại khi số thật sự đổi.
+    let painted = null;
+
     function paintSuggest(n) {
         const show = n > 0 && n < 1000;
         suggest.hidden = !show;
         quickRow.hidden = show;
-        if (!show) return;
+        if (!show || n === painted) {
+            return;
+        }
+        painted = n;
         suggest.replaceChildren(...[1e3, 1e4, 1e5, 1e6].map((mul) => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -347,6 +355,9 @@ function initForm(form) {
             return b;
         }));
     }
+
+    // Giữ focus ở ô số tiền khi chạm gợi ý: bàn phím không đóng giữa chừng nên các nút không bị đẩy lệch chỗ
+    suggest.addEventListener('mousedown', (e) => e.preventDefault());
 
     function refresh() {
         const n = amount();
@@ -388,7 +399,8 @@ function initForm(form) {
         if (pick) {
             amt.value = Number(pick.dataset.set).toLocaleString('vi-VN');
             idemKey = null;
-            return refresh();
+            refresh();
+            return amt.blur(); // đã chọn xong số tiền → đóng bàn phím
         }
         const quick = e.target.closest('[data-add]');
         if (quick) {
