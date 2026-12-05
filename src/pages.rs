@@ -246,13 +246,6 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
                             span.chip { (m.name) }
                         }
                     }
-                    button.btn.btn-secondary.round.sm type="button" data-action="toggle-add" data-target="add-member"
-                        aria-expanded="false" aria-label="Thêm người mới" { (icon(ICON_FORM, 18)) }
-                }
-                div #add-member .add-row hidden {
-                    label.sr for="f-newmember" { "Tên người mới" }
-                    input #f-newmember .input.fld maxlength="20" enterkeyhint="done" placeholder="VD: Bà ngoại, Nam…";
-                    button.btn.btn-primary type="button" data-action="add-member" { "Thêm" }
                 }
                 div.field-err data-err="memberId" {}
             }

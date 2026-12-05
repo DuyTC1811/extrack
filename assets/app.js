@@ -374,14 +374,13 @@ function initForm(form) {
         if (!btn) return;
         if (btn.dataset.action === 'toggle-add') toggleAdd(btn);
         if (btn.dataset.action === 'add-category') addCategory();
-        if (btn.dataset.action === 'add-member') addMember();
     });
 
     form.addEventListener('keydown', (e) => {
         if (!e.target.closest('.add-row')) return;
         if (e.key === 'Enter') {
             e.preventDefault();
-            e.target.id === 'f-newcat' ? addCategory() : addMember();
+            addCategory();
         } else if (e.key === 'Escape') {
             toggleAdd($(`[data-target="${e.target.closest('.add-row').id}"]`, form), false);
         }
@@ -422,41 +421,6 @@ function initForm(form) {
         }
         input.value = '';
         toggleAdd($('[data-target=add-cat]', form), false);
-    }
-
-    // ----- thêm người: cùng cách với danh mục -----
-    async function addMember() {
-        const input = $('#f-newmember', form);
-        const name = input.value.trim().replace(/\s+/g, ' ');
-        if (!name) return toast('Nhập tên người trước nhé!');
-        const pick = (id) => {
-            const r = $(`input[name=memberId][value="${id}"]`, form);
-            if (r) r.checked = true;
-        };
-        try {
-            const m = await api('POST', '/api/v1/members', {name});
-            const label = document.createElement('label');
-            label.className = 'pick';
-            const radio = Object.assign(document.createElement('input'), {
-                type: 'radio',
-                name: 'memberId',
-                value: m.id
-            });
-            const chip = Object.assign(document.createElement('span'), {className: 'chip', textContent: m.name});
-            label.append(radio, chip);
-            $('[data-target=add-member]', form).before(label);
-            pick(m.id);
-            toast(`Đã thêm “${m.name}”`);
-        } catch (err) {
-            if (err.status === 409 && err.data.existing) {
-                pick(err.data.existing.id);
-                toast(`“${err.data.existing.name}” đã có, chọn sẵn cho bạn`);
-            } else {
-                return toast(err.message);
-            }
-        }
-        input.value = '';
-        toggleAdd($('[data-target=add-member]', form), false);
     }
 
     // ----- Luồng 3: lưu giao dịch với Idempotency-Key -----

@@ -59,7 +59,6 @@ api_handlers! {
     categories_list => api::list_categories,
     categories_create => api::create_category,
     members_list => api::list_members,
-    members_create => api::create_member,
     tx_create => api::create_transaction,
     // Màn Sao kê
     tx_list => api::list_transactions,
@@ -123,7 +122,6 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/api/v1/categories", categories_list)
         .post_async("/api/v1/categories", categories_create)
         .get_async("/api/v1/members", members_list)
-        .post_async("/api/v1/members", members_create)
         .post_async("/api/v1/transactions", tx_create)
         // ---------- 2. Màn Sao kê ----------
         .get_async("/api/v1/transactions", tx_list)

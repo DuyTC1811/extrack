@@ -526,50 +526,6 @@ pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResu
     }
 }
 
-#[derive(Deserialize)]
-struct MemberIn {
-    name: String,
-}
-
-const MEMBER_COLS: &str = "id, name, is_shared AS isShared, user_id AS userId";
-
-/// POST /api/v1/members — chạy y hệt thêm danh mục, trùng tên trả 409 MEMBER_EXISTS
-pub async fn create_member(mut req: Request, ctx: RouteContext<()>) -> ApiResult<Response> {
-    let db = ctx.env.d1("DB")?;
-    let c = auth::member(&req, &db).await?;
-    let b: MemberIn = body(&mut req).await?;
-    let name = util::normalize_name(&b.name);
-    if name.is_empty() || name.chars().count() > 20 {
-        return Err(ApiError::validation(&[("name", "Tên từ 1 đến 20 ký tự")]));
-    }
-    let key = util::name_key(&name);
-    let inserted = db
-        .prepare(&format!(
-            "INSERT INTO member (household_id, name, name_key, sort_order) VALUES (?1, ?2, ?3, 50) RETURNING {MEMBER_COLS}"
-        ))
-        .bind(&[n(c.hh), s(&name), s(&key)])?
-        .first::<Member>(None)
-        .await;
-    match inserted {
-        Ok(Some(m)) => json(201, &m),
-        Err(e) if e.to_string().contains("UNIQUE") => {
-            let existing = db
-                .prepare(&format!(
-                    "SELECT {MEMBER_COLS} FROM member WHERE household_id = ?1 AND name_key = ?2"
-                ))
-                .bind(&[n(c.hh), s(&key)])?
-                .first::<Member>(None)
-                .await?;
-            Err(
-                ApiError::new(409, "MEMBER_EXISTS", "Người này đã có trong sổ")
-                    .with(json!({ "existing": existing })),
-            )
-        }
-        Ok(None) => Err(ApiError::internal()),
-        Err(e) => Err(e.into()),
-    }
-}
-
 /// Thiếu trường nào thì về giá trị rỗng → báo lỗi đúng trường đó thay vì "Body sai định dạng"
 #[derive(Deserialize, Serialize, Default)]
 #[serde(rename_all = "camelCase", default)]
