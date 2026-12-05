@@ -6,7 +6,7 @@ use crate::util::{self, n, on, os, s};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use worker::wasm_bindgen::{JsCast, JsValue};
-use worker::*;
+use worker::{console_error, console_warn, D1Database, D1PreparedStatement, Error, Fetch, Headers, Method, Request, RequestInit, Response, Result, RouteContext, Url};
 
 pub const SID: &str = "__Host-SID";
 pub const XSRF: &str = "XSRF-TOKEN";

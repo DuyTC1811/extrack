@@ -1,12 +1,12 @@
 //! Giao diện web mobile render phía server bằng maud: Đăng nhập, Nhập, Sao kê, Báo cáo, Tài khoản, Lời mời.
 //! JS (assets/app.js) chỉ lo tương tác rồi gọi /api/v1, sau đó xin lại HTML mới từ server.
 
-use crate::api::{self, Category, Filter, Member, Report, Summary, TxRow};
 use crate::auth::{self, Ctx, SessionView};
+use crate::endpoint::{self, Category, Filter, Member, Report, Summary, TxRow};
 use crate::household::{self, ActiveInvite, HouseholdUser, InvitePreview};
 use crate::util::{self, Month};
 use maud::{html, Markup, DOCTYPE};
-use worker::*;
+use worker::{Request, Response, Result, RouteContext};
 
 const ICON_FORM: &str = "M12 5v14M5 12h14";
 const ICON_LIST: &str = "M4 7h16M4 12h16M4 17h10";
@@ -42,7 +42,10 @@ fn chevron() -> Markup {
 }
 
 fn initial(name: &str) -> String {
-    name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default()
+    name.chars()
+        .next()
+        .map(|c| c.to_uppercase().collect())
+        .unwrap_or_default()
 }
 
 fn document(title: &str, body: Markup) -> Markup {
@@ -148,13 +151,24 @@ fn tx_row(t: &TxRow) -> Markup {
     let income = t.kind == "income";
     let title = t.note.clone().unwrap_or_else(|| t.category_name.clone());
     let data = serde_json::json!({
-        "id": t.id, "title": title, "cat": t.category_name, "who": t.member_name,
-        "kindLabel": if income { "Thu vào" } else { "Chi ra" },
+        "id": t.id,
+        "title": title,
+        "cat": t.category_name,
+        "who": t.member_name,
+        "kindLabel":
+        if income {
+            "Thu vào"
+        } else {
+            "Chi ra"
+        },
         "dateLabel": util::long_date(&t.occurred_on),
         "amountFull": util::signed(t.signed(), false),
-        "tag": t.tag, "bg": t.chip_bg, "fg": t.chip_fg, "income": income,
+        "tag": t.tag,
+        "bg": t.chip_bg,
+        "fg": t.chip_fg,
+        "income": income,
     })
-        .to_string();
+    .to_string();
     html! {
         button.row type="button" data-tx=(data) data-tx-id=(t.id) data-signed=(t.signed()) {
             span.dot aria-hidden="true" style={ "background:" (t.chip_bg) ";color:" (t.chip_fg) } { (t.tag) }
@@ -170,7 +184,13 @@ fn tx_row(t: &TxRow) -> Markup {
 // =====================================================================
 // Màn Nhập
 // =====================================================================
-fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], today: &str) -> Markup {
+fn form_view(
+    c: &Ctx,
+    cats: &[Category],
+    members: &[Member],
+    recent: &[TxRow],
+    today: &str,
+) -> Markup {
     let yesterday = util::prev_day(today);
     let default_member = c.s.member_id.or(members.first().map(|m| m.id));
     let main = html! {
@@ -393,7 +413,11 @@ fn report_view(c: &Ctx, r: &Report) -> Markup {
         .categories
         .iter()
         .map(|k| {
-            let len = if r.total_expense > 0 { k.total as f64 / r.total_expense as f64 * CIRC } else { 0.0 };
+            let len = if r.total_expense > 0 {
+                k.total as f64 / r.total_expense as f64 * CIRC
+            } else {
+                0.0
+            };
             let seg = (
                 k.chart_color.clone(),
                 format!("{:.2} {CIRC:.2}", (len - gap).max(0.0)),
@@ -463,7 +487,13 @@ fn report_view(c: &Ctx, r: &Report) -> Markup {
             }
         }
     };
-    shell(c, Tab::Report, "Chi tiêu theo danh mục", Some((r.month, "/report")), main)
+    shell(
+        c,
+        Tab::Report,
+        "Chi tiêu theo danh mục",
+        Some((r.month, "/report")),
+        main,
+    )
 }
 
 // =====================================================================
@@ -487,7 +517,10 @@ fn demo_donut() -> Markup {
 }
 
 fn login_view(error: Option<&str>, return_to: &str, invite: Option<&InvitePreview>) -> Markup {
-    let href = format!("/oauth2/authorization/google?returnTo={}", util::url_encode(return_to));
+    let href = format!(
+        "/oauth2/authorization/google?returnTo={}",
+        util::url_encode(return_to)
+    );
     let msg = error.map(|e| match e {
         "access_denied" => "Bạn đã huỷ đăng nhập ở trang Google. Bấm nút bên dưới để thử lại.",
         "email_not_verified" => "Email Google của bạn chưa được xác minh nên chưa đăng nhập được.",
@@ -602,7 +635,10 @@ fn account_view(
     sessions: &[SessionView],
 ) -> Markup {
     let owner = c.is_owner();
-    let owner_name = users.iter().find(|u| u.role == "owner").map_or("chủ sổ", |u| u.name.as_str());
+    let owner_name = users
+        .iter()
+        .find(|u| u.role == "owner")
+        .map_or("chủ sổ", |u| u.name.as_str());
     let others = sessions.iter().filter(|x| !x.current).count();
     document(
         "Tài khoản",
@@ -709,9 +745,9 @@ macro_rules! ctx_or_return {
 pub async fn form(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let db = ctx.env.d1("DB")?;
     let c = ctx_or_return!(req, db);
-    let cats = api::categories(&db, c.hh, None).await?;
-    let members = api::members(&db, c.hh).await?;
-    let recent = api::recent(&db, c.hh, c.s.user_id).await?;
+    let cats = endpoint::categories(&db, c.hh, None).await?;
+    let members = endpoint::members(&db, c.hh).await?;
+    let recent = endpoint::recent(&db, c.hh, c.s.user_id).await?;
     html_response(form_view(&c, &cats, &members, &recent, &util::today_vn()))
 }
 
@@ -719,9 +755,10 @@ pub async fn form(req: Request, ctx: RouteContext<()>) -> Result<Response> {
 pub async fn list(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let db = ctx.env.d1("DB")?;
     let c = ctx_or_return!(req, db);
-    let f = Filter::from_query(&util::query(&req)).unwrap_or_else(|_| Filter::month(Month::current()));
-    let cats = api::categories(&db, c.hh, None).await?;
-    let (rows, next, sum) = api::statement(&db, c.hh, &f).await?;
+    let f =
+        Filter::from_query(&util::query(&req)).unwrap_or_else(|_| Filter::month(Month::current()));
+    let cats = endpoint::categories(&db, c.hh, None).await?;
+    let (rows, next, sum) = endpoint::statement(&db, c.hh, &f).await?;
     let next_url = next.map(|cur| format!("/list?{}", f.query_string(Some(&cur))));
     html_response(list_view(&c, &f, &cats, &rows, &sum, next_url.as_deref()))
 }
@@ -730,8 +767,11 @@ pub async fn list(req: Request, ctx: RouteContext<()>) -> Result<Response> {
 pub async fn report(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let db = ctx.env.d1("DB")?;
     let c = ctx_or_return!(req, db);
-    let m = util::query(&req).get("month").and_then(|v| Month::parse(v)).unwrap_or_else(Month::current);
-    let r = api::report(&db, c.hh, m).await?;
+    let m = util::query(&req)
+        .get("month")
+        .and_then(|v| Month::parse(v))
+        .unwrap_or_else(Month::current);
+    let r = endpoint::report(&db, c.hh, m).await?;
     html_response(report_view(&c, &r))
 }
 
@@ -741,7 +781,11 @@ pub async fn account(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let c = ctx_or_return!(req, db);
     let name = household::household_name(&db, c.hh).await?;
     let users = household::users_of(&db, c.hh).await?;
-    let invites = if c.is_owner() { household::active_invites(&db, &c).await? } else { Vec::new() };
+    let invites = if c.is_owner() {
+        household::active_invites(&db, &c).await?
+    } else {
+        Vec::new()
+    };
     let sessions = auth::sessions_of(&db, &c.s).await?;
     let mut resp = html_response(account_view(&c, &name, &users, &invites, &sessions))?;
     resp.headers_mut().set("Cache-Control", "no-store")?;
@@ -760,7 +804,11 @@ pub async fn login(req: Request, ctx: RouteContext<()>) -> Result<Response> {
         Some(token) => household::invite_preview(&db, token).await?,
         None => None,
     };
-    html_response(login_view(q.get("error").map(String::as_str), &return_to, invite.as_ref()))
+    html_response(login_view(
+        q.get("error").map(String::as_str),
+        &return_to,
+        invite.as_ref(),
+    ))
 }
 
 /// GET /join/{token} — chưa đăng nhập thì sang /login, sau đó Google đưa về lại đây
@@ -772,7 +820,10 @@ pub async fn join(req: Request, ctx: RouteContext<()>) -> Result<Response> {
         return util::redirect(&format!("/login?returnTo={back}"), &[]);
     };
     let inv = household::invite_preview(&db, &token).await?;
-    if inv.as_ref().is_some_and(|i| i.accepted_by == Some(se.user_id)) {
+    if inv
+        .as_ref()
+        .is_some_and(|i| i.accepted_by == Some(se.user_id))
+    {
         return util::redirect("/", &[]);
     }
     html_response(join_view(inv.as_ref(), &token))

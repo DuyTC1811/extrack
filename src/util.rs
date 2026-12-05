@@ -38,7 +38,10 @@ pub fn random_token(bytes: usize) -> String {
     B64.encode(buf)
 }
 pub fn sha256_hex(input: &str) -> String {
-    Sha256::digest(input.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(input.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 pub fn sha256_b64url(input: &str) -> String {
     B64.encode(Sha256::digest(input.as_bytes()))
@@ -54,7 +57,15 @@ pub fn b64url_decode(s: &str) -> Option<Vec<u8>> {
 // Ngày giờ (Workers chạy UTC, người dùng ở UTC+7)
 // ---------------------------------------------------------------------
 const VN_OFFSET_MS: f64 = 7.0 * 3600.0 * 1000.0;
-pub const WEEKDAYS: [&str; 7] = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+pub const WEEKDAYS: [&str; 7] = [
+    "Chủ nhật",
+    "Thứ hai",
+    "Thứ ba",
+    "Thứ tư",
+    "Thứ năm",
+    "Thứ sáu",
+    "Thứ bảy",
+];
 
 pub fn now_secs() -> i64 {
     (Date::now() / 1000.0) as i64
@@ -63,7 +74,12 @@ pub fn now_secs() -> i64 {
 /// Hôm nay theo giờ VN: "2026-12-02"
 pub fn today_vn() -> String {
     let d = Date::new(&JsValue::from_f64(Date::now() + VN_OFFSET_MS));
-    format!("{:04}-{:02}-{:02}", d.get_utc_full_year(), d.get_utc_month() + 1, d.get_utc_date())
+    format!(
+        "{:04}-{:02}-{:02}",
+        d.get_utc_full_year(),
+        d.get_utc_month() + 1,
+        d.get_utc_date()
+    )
 }
 
 pub fn days_in_month(y: i32, m: u32) -> u32 {
@@ -81,10 +97,18 @@ pub fn parse_date(v: &str) -> Option<(i32, u32, u32)> {
     if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
         return None;
     }
-    if !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+    if !b
+        .iter()
+        .enumerate()
+        .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+    {
         return None;
     }
-    let (y, m, d) = (v[..4].parse().ok()?, v[5..7].parse().ok()?, v[8..].parse().ok()?);
+    let (y, m, d) = (
+        v[..4].parse().ok()?,
+        v[5..7].parse().ok()?,
+        v[8..].parse().ok()?,
+    );
     ((2000..=2100).contains(&y) && (1..=12).contains(&m) && d >= 1 && d <= days_in_month(y, m))
         .then_some((y, m, d))
 }
@@ -93,7 +117,7 @@ pub fn parse_date(v: &str) -> Option<(i32, u32, u32)> {
 pub fn weekday(y: i32, m: u32, d: u32) -> usize {
     const T: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let y = if m < 3 { y - 1 } else { y };
-    ((y + y / 4 - y / 100 + y / 400 + T[(m - 1) as usize] + d as i32).rem_euclid(7)) as usize
+    (y + y / 4 - y / 100 + y / 400 + T[(m - 1) as usize] + d as i32).rem_euclid(7) as usize
 }
 
 pub fn prev_day(date: &str) -> String {
@@ -116,7 +140,9 @@ pub fn dmy(date: &str) -> String {
 
 /// "Hôm nay · Thứ tư, 02/12" — tiêu đề nhóm ngày trong Sao kê
 pub fn day_title(date: &str, today: &str) -> String {
-    let Some((y, m, d)) = parse_date(date) else { return date.to_string() };
+    let Some((y, m, d)) = parse_date(date) else {
+        return date.to_string();
+    };
     let rel = if date == today {
         "Hôm nay · "
     } else if date == prev_day(today) {
@@ -167,16 +193,28 @@ impl Month {
     }
     pub fn next(self) -> Self {
         if self.m == 12 {
-            Self { y: self.y + 1, m: 1 }
+            Self {
+                y: self.y + 1,
+                m: 1,
+            }
         } else {
-            Self { m: self.m + 1, ..self }
+            Self {
+                m: self.m + 1,
+                ..self
+            }
         }
     }
     pub fn prev(self) -> Self {
         if self.m == 1 {
-            Self { y: self.y - 1, m: 12 }
+            Self {
+                y: self.y - 1,
+                m: 12,
+            }
         } else {
-            Self { m: self.m - 1, ..self }
+            Self {
+                m: self.m - 1,
+                ..self
+            }
         }
     }
     pub fn key(self) -> i32 {
@@ -242,7 +280,11 @@ pub fn signed(v: i64, short: bool) -> String {
 
 /// 50.3 -> "50%", 4.2 -> "4,2%"
 pub fn pct(v: f64) -> String {
-    let txt = if v >= 10.0 { format!("{v:.0}") } else { format!("{v:.1}") };
+    let txt = if v >= 10.0 {
+        format!("{v:.0}")
+    } else {
+        format!("{v:.1}")
+    };
     format!("{}%", txt.replace('.', ","))
 }
 
@@ -277,7 +319,11 @@ pub fn name_code(v: &str) -> String {
         if ('\u{0300}'..='\u{036f}').contains(&ch) {
             continue;
         }
-        let ch = VN_FROM.chars().position(|c| c == ch).and_then(|i| VN_TO.chars().nth(i)).unwrap_or(ch);
+        let ch = VN_FROM
+            .chars()
+            .position(|c| c == ch)
+            .and_then(|i| VN_TO.chars().nth(i))
+            .unwrap_or(ch);
         if ch.is_ascii_alphanumeric() {
             if gap && !out.is_empty() {
                 out.push('_');
@@ -310,7 +356,9 @@ pub fn initials(v: &str) -> String {
 // HTTP: query, cookie, redirect, header bảo mật
 // ---------------------------------------------------------------------
 pub fn query(req: &Request) -> HashMap<String, String> {
-    req.url().map(|u| u.query_pairs().into_owned().collect()).unwrap_or_default()
+    req.url()
+        .map(|u| u.query_pairs().into_owned().collect())
+        .unwrap_or_default()
 }
 
 pub fn header(req: &Request, name: &str) -> Option<String> {
@@ -349,13 +397,13 @@ pub fn form_encode(pairs: &[(&str, &str)]) -> String {
 pub fn safe_return_to(v: Option<&String>) -> String {
     match v {
         Some(p)
-        if p.starts_with('/')
-            && !p.starts_with("//")
-            && !p.starts_with("/\\")
-            && !p.chars().any(char::is_control) =>
-            {
-                p.clone()
-            }
+            if p.starts_with('/')
+                && !p.starts_with("//")
+                && !p.starts_with("/\\")
+                && !p.chars().any(char::is_control) =>
+        {
+            p.clone()
+        }
         _ => "/".into(),
     }
 }
@@ -395,9 +443,9 @@ pub fn device_label(ua: &str) -> String {
         ("CrOS", "ChromeOS"),
         ("Linux", "Linux"),
     ]
-        .iter()
-        .find(|(k, _)| ua.contains(k))
-        .map_or("Thiết bị lạ", |(_, v)| *v);
+    .iter()
+    .find(|(k, _)| ua.contains(k))
+    .map_or("Thiết bị lạ", |(_, v)| *v);
     let browser = [
         ("Edg/", "Edge"),
         ("CriOS", "Chrome"),
@@ -406,9 +454,9 @@ pub fn device_label(ua: &str) -> String {
         ("Firefox/", "Firefox"),
         ("Safari/", "Safari"),
     ]
-        .iter()
-        .find(|(k, _)| ua.contains(k))
-        .map_or("Trình duyệt", |(_, v)| *v);
+    .iter()
+    .find(|(k, _)| ua.contains(k))
+    .map_or("Trình duyệt", |(_, v)| *v);
     format!("{os} · {browser}")
 }
 
@@ -440,7 +488,11 @@ pub async fn rate_limit(
         .await?;
     match row {
         Some(h) if h.hits > limit => {
-            let mut e = ApiError::new(429, "RATE_LIMITED", "Thao tác quá nhanh, thử lại sau ít phút");
+            let mut e = ApiError::new(
+                429,
+                "RATE_LIMITED",
+                "Thao tác quá nhanh, thử lại sau ít phút",
+            );
             e.retry_after = Some(window_secs - now % window_secs);
             Err(e)
         }
@@ -450,7 +502,7 @@ pub async fn rate_limit(
 
 #[cfg(test)]
 mod name_code_tests {
-    use super::*;
+    use super::{dmy, name_code, VN_FROM, VN_TO};
 
     #[test]
     fn name_code_bo_dau_viet_hoa() {

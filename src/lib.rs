@@ -1,6 +1,6 @@
 //! Sổ thu chi — Cloudflare Worker viết bằng Rust, HTML render bằng maud, dữ liệu ở D1.
 
-mod api;
+mod endpoint;
 mod auth;
 mod error;
 mod household;
@@ -32,7 +32,7 @@ pub(crate) const ASSET_V: u64 = {
 };
 
 /// Bọc handler API: POST/DELETE phải qua CSRF, lỗi ApiError → problem+json
-macro_rules! api_handlers {
+macro_rules! endpoint_handlers {
     ($($name:ident => $f:path),* $(,)?) => {$(
         async fn $name(req: Request, ctx: RouteContext<()>) -> Result<Response> {
             if req.method() != Method::Get {
@@ -54,18 +54,18 @@ macro_rules! open_handlers {
     )*};
 }
 
-api_handlers! {
+endpoint_handlers! {
     // Màn Nhập
-    categories_list => api::list_categories,
-    categories_create => api::create_category,
-    members_list => api::list_members,
-    tx_create => api::create_transaction,
+    categories_list => endpoint::list_categories,
+    categories_create => endpoint::create_category,
+    members_list => endpoint::list_members,
+    tx_create => endpoint::create_transaction,
     // Màn Sao kê
-    tx_list => api::list_transactions,
-    tx_delete => api::delete_transaction,
-    tx_restore => api::restore_transaction,
+    tx_list => endpoint::list_transactions,
+    tx_delete => endpoint::delete_transaction,
+    tx_restore => endpoint::restore_transaction,
     // Màn Báo cáo
-    report_expense => api::expense_report,
+    report_expense => endpoint::expense_report,
     // Tài khoản
     me => household::me,
     invite_create => household::create_invite,

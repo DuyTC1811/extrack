@@ -6,14 +6,24 @@ use crate::util::{self, n, on, os, s, Month};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use worker::*;
+use worker::{wasm_bindgen, D1Database, Request, Response, Result, RouteContext};
 
 /// Màu cho danh mục người dùng thêm: (chip_bg, chip_fg, chart_color), xoay vòng
-const PALETTE: [(&str, &str, &str); 4] = [
-    ("#ffe1d0", "#8c491a", "#b2622d"),
-    ("#e1eecc", "#3d472b", "#a3b57f"),
-    ("#eee7db", "#474238", "#8a7f6e"),
-    ("#ffc6a5", "#643312", "#d98b55"),
+const PALETTE: [(&str, &str, &str); 14] = [
+    ("#ffe1d0", "#8c491a", "#b2622d"), // cam đất
+    ("#e1eecc", "#3d472b", "#a3b57f"), // xanh rêu
+    ("#eee7db", "#474238", "#8a7f6e"), // be xám
+    ("#ffc6a5", "#643312", "#d98b55"), // đào
+    ("#e3ecf5", "#2f4a63", "#5b84a8"), // xanh lam bụi
+    ("#f3e3ef", "#5e2f52", "#a4669a"), // tím hoa cà
+    ("#fff0c2", "#6b4e00", "#a07c14"), // vàng mù tạt
+    ("#dff0ec", "#22524a", "#3d8173"), // xanh ngọc
+    ("#f7dcd8", "#7a2e26", "#c0584c"), // đỏ gạch
+    ("#e8e4f4", "#3e3566", "#7a6db3"), // oải hương
+    ("#e9efd6", "#4a5520", "#6f8236"), // ô liu
+    ("#f4e6d7", "#5c3b1e", "#a67c52"), // nâu da bò
+    ("#dbe9f0", "#1f4d5c", "#3f8aa3"), // xanh biển
+    ("#f6dfe6", "#6b2840", "#b85b7d"), // hồng đất
 ];
 
 // ---------------------------------------------------------------------
@@ -486,7 +496,10 @@ pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResu
 
     let code = util::name_code(&name);
     if code.is_empty() {
-        return Err(ApiError::validation(&[("name", "Tên danh mục cần có chữ hoặc số")]));
+        return Err(ApiError::validation(&[(
+            "name",
+            "Tên danh mục cần có chữ hoặc số",
+        )]));
     }
     let custom = db
         .prepare("SELECT COUNT(*) AS c FROM category WHERE household_id = ?1 AND is_system = 0")
