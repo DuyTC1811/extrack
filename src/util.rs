@@ -129,8 +129,6 @@ pub fn prev_day(date: &str) -> String {
         format!("{p}-{:02}", days_in_month(p.y, p.m))
     }
 }
-
-/// "2026-12-03" -> "03/12/2026"
 pub fn dmy(date: &str) -> String {
     match parse_date(date) {
         Some((y, m, d)) => format!("{d:02}/{m:02}/{y}"),
@@ -153,7 +151,6 @@ pub fn day_title(date: &str, today: &str) -> String {
     format!("{rel}{}, {d:02}/{m:02}", WEEKDAYS[weekday(y, m, d)])
 }
 
-/// "Thứ tư, 30/07/2026"
 pub fn long_date(date: &str) -> String {
     match parse_date(date) {
         Some((y, m, d)) => format!("{}, {d:02}/{m:02}/{y}", WEEKDAYS[weekday(y, m, d)]),
@@ -179,7 +176,6 @@ pub struct Month {
 }
 
 impl Month {
-    /// "2026-07" -> Month { y: 2026, m: 7 }
     pub fn parse(v: &str) -> Option<Self> {
         let (y, m) = v.split_once('-')?;
         if y.len() != 4 || m.len() != 2 {
@@ -226,7 +222,6 @@ impl Month {
     pub fn last_day(self) -> String {
         format!("{self}-{:02}", days_in_month(self.y, self.m))
     }
-    /// "Tháng 7/2026"
     pub fn label(self) -> String {
         format!("Tháng {}/{}", self.m, self.y)
     }
@@ -292,12 +287,11 @@ pub fn pct(v: f64) -> String {
 // Tên danh mục / người
 // ---------------------------------------------------------------------
 
-/// "  Thú   cưng " -> "Thú cưng"
 pub fn normalize_name(v: &str) -> String {
     v.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// "THÚ CƯNG" -> "thú cưng" (to_lowercase của Rust gộp được cả chữ có dấu) — khoá trùng tên của member
+
 pub fn name_key(v: &str) -> String {
     normalize_name(v).to_lowercase()
 }
