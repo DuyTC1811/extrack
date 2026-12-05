@@ -250,7 +250,10 @@ fn form_view(
                             @if let Some(first) = list.first() {
                                 span.dot.cat-dot aria-hidden="true" style={ "background:" (first.chip_bg) ";color:" (first.chip_fg) } { (first.tag) }
                             }
-                            select.input.fld.sel id={ "f-cat-" (kind) } required aria-label="Danh mục" {
+                            // Nút trong suốt phủ lên select: mở bảng chọn có ô tìm kiếm; select chỉ còn giữ giá trị
+                            button.cat-open type="button" data-kind=(kind) aria-haspopup="dialog"
+                                aria-label="Chọn danh mục" {}
+                            select.input.fld.sel id={ "f-cat-" (kind) } required tabindex="-1" aria-label="Danh mục" {
                                 @for cat in &list {
                                     option value=(cat.id) data-tag=(cat.tag) data-bg=(cat.chip_bg) data-fg=(cat.chip_fg) { (cat.name) }
                                 }

@@ -710,6 +710,74 @@ h1, h2 {
     padding-left: 50px
 }
 
+.cat-open {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    border-radius: 999px;
+    cursor: pointer
+}
+
+.cat-open:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px
+}
+
+/* Bảng chọn danh mục có tìm kiếm */
+.cat-search {
+    margin-top: 12px
+}
+
+.cat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+    max-height: 55dvh;
+    overflow-y: auto
+}
+
+.cat-item-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer
+}
+
+.cat-item-btn .dot {
+    width: 32px;
+    height: 32px;
+    font-size: 11px;
+    flex: none
+}
+
+.cat-item-btn[aria-selected=true] {
+    background: var(--surface);
+    font-weight: 600
+}
+
+.cat-item-btn:hover, .cat-item-btn:focus-visible {
+    background: var(--surface)
+}
+
+.cat-empty {
+    padding: 16px 4px;
+    color: var(--muted)
+}
+
 .cat-pick[data-kind=income], .tx-form:has(#k-inc:checked) .cat-pick[data-kind=expense] {
     display: none
 }

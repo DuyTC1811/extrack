@@ -395,6 +395,9 @@ function initForm(form) {
     });
 
     form.addEventListener('click', async (e) => {
+        if (e.target.closest('.cat-open')) {
+            return openCatSearch();
+        }
         const pick = e.target.closest('[data-set]');
         if (pick) {
             amt.value = Number(pick.dataset.set).toLocaleString('vi-VN');
@@ -438,6 +441,88 @@ function initForm(form) {
         if (show) $('input', box).focus();
     }
 
+    // ----- Chọn danh mục có tìm kiếm (bỏ dấu: gõ "an uong" ra "Ăn uống") -----
+    const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+    function openCatSearch() {
+        const select = catSelect();
+        const body = document.createElement('div');
+        body.className = 'sheet-body';
+        const title = Object.assign(document.createElement('div'), {
+            className: 'sheet-title',
+            textContent: 'Chọn danh mục'
+        });
+        const grab = Object.assign(document.createElement('div'), {className: 'grab'});
+        const search = Object.assign(document.createElement('input'), {
+            type: 'search',
+            className: 'input fld cat-search',
+            placeholder: 'Tìm danh mục…',
+            enterKeyHint: 'done',
+            autocomplete: 'off',
+        });
+        search.setAttribute('aria-label', 'Tìm danh mục');
+        const list = Object.assign(document.createElement('div'), {className: 'cat-list'});
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-label', 'Danh mục');
+        body.append(grab, title, search, list);
+
+        const options = [...select.options];
+        const choose = (id) => {
+            select.value = id;
+            select.dispatchEvent(new Event('change', {bubbles: true})); // vẽ lại chấm màu + refresh()
+            closeSheet();
+        };
+
+        function render() {
+            const q = fold(search.value.trim());
+            const hits = options.filter((o) => !q || fold(o.text).includes(q));
+            list.replaceChildren(...hits.map((o) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'cat-item-btn';
+                b.setAttribute('role', 'option');
+                b.setAttribute('aria-selected', String(o.value === select.value));
+                const dot = Object.assign(document.createElement('span'), {
+                    className: 'dot',
+                    textContent: o.dataset.tag
+                });
+                dot.style.background = o.dataset.bg;
+                dot.style.color = o.dataset.fg;
+                b.append(dot, document.createTextNode(o.text));
+                b.addEventListener('click', () => choose(o.value));
+                return b;
+            }));
+            if (!hits.length) {
+                // Chưa có → mời thêm mới bằng ô "Thêm danh mục" sẵn có, điền sẵn tên đang gõ
+                const empty = Object.assign(document.createElement('div'), {className: 'cat-empty'});
+                const add = Object.assign(document.createElement('button'), {
+                    type: 'button',
+                    className: 'btn btn-secondary',
+                    textContent: `Thêm “${search.value.trim()}”`,
+                });
+                add.addEventListener('click', () => {
+                    closeSheet();
+                    toggleAdd($('[data-target=add-cat]', form), true);
+                    $('#f-newcat', form).value = search.value.trim();
+                });
+                empty.append(document.createTextNode('Không có danh mục này. '), add);
+                list.replaceChildren(empty);
+            }
+            return hits;
+        }
+
+        search.addEventListener('input', render);
+        search.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const hits = render();
+            if (hits.length) choose(hits[0].value);
+        });
+        render();
+        openSheet(body);
+        search.focus();
+    }
+
     // ----- Luồng 2: thêm danh mục, để UNIQUE của DB quyết định trùng tên -----
     async function addCategory() {
         const input = $('#f-newcat', form);
@@ -478,7 +563,9 @@ function initForm(form) {
         // Kiểm tra đủ mọi trường trước khi gửi; server vẫn kiểm tra lại
         const errs = [];
         if (!n) errs.push(['amount', 'Nhập số tiền để lưu', amt]);
-        if (!catSelect().value) errs.push(['categoryId', 'Chọn danh mục', catSelect()]);
+        if (!catSelect().value) {
+            errs.push(['categoryId', 'Chọn danh mục', $(`.cat-open[data-kind=${kind()}]`, form)]);
+        }
         if (!date.value) errs.push(['occurredOn', 'Chọn ngày phát sinh', date]);
         else if (today && date.value > today) errs.push(['occurredOn', 'Không ghi được ngày trong tương lai', date]);
         if (!member) errs.push(['memberId', 'Chọn người chi/thu', $('#member-chips', form)]);
