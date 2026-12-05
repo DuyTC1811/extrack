@@ -232,7 +232,9 @@ fn form_view(
                     input #f-amt .amt-in required inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="f-amt-hint";
                     div #f-amt-hint .amt-hint data-err="amount" { "Chạm để nhập" }
                 }
-                div.quick {
+                // Gõ số nhỏ (VD "2") → gợi ý 2.000 / 20.000 / 200.000 / 2.000.000, thay chỗ các nút cộng nhanh
+                div #amt-suggest .quick hidden role="group" aria-label="Gợi ý số tiền" {}
+                div #amt-quick .quick {
                     @for v in [50_000i64, 100_000, 200_000, 500_000, 1_000_000] {
                         button.chip type="button" data-add=(v) { "+" (util::short_vnd(v)) }
                     }

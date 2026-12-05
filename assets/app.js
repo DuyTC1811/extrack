@@ -329,8 +329,28 @@ function initForm(form) {
         dot.style.color = o.dataset.fg;
     }
 
+    const suggest = $('#amt-suggest', form);
+    const quickRow = $('#amt-quick', form);
+
+    // Số gõ vào dưới 1.000 gần như luôn là viết tắt → đưa ra 4 mức nghìn / chục nghìn / trăm nghìn / triệu
+    function paintSuggest(n) {
+        const show = n > 0 && n < 1000;
+        suggest.hidden = !show;
+        quickRow.hidden = show;
+        if (!show) return;
+        suggest.replaceChildren(...[1e3, 1e4, 1e5, 1e6].map((mul) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'chip';
+            b.dataset.set = String(n * mul);
+            b.textContent = (n * mul).toLocaleString('vi-VN');
+            return b;
+        }));
+    }
+
     function refresh() {
         const n = amount();
+        paintSuggest(n);
         const inc = kind() === 'income';
         hint.classList.remove('err');
         hint.textContent = n ? short(n) + (inc ? ' thu vào' : ' chi ra') : 'Chạm để nhập';
@@ -364,6 +384,12 @@ function initForm(form) {
     });
 
     form.addEventListener('click', async (e) => {
+        const pick = e.target.closest('[data-set]');
+        if (pick) {
+            amt.value = Number(pick.dataset.set).toLocaleString('vi-VN');
+            idemKey = null;
+            return refresh();
+        }
         const quick = e.target.closest('[data-add]');
         if (quick) {
             amt.value = (amount() + Number(quick.dataset.add)).toLocaleString('vi-VN');
