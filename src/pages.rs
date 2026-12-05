@@ -212,13 +212,17 @@ fn form_view(c: &Ctx, cats: &[Category], members: &[Member], recent: &[TxRow], t
                             (chevron())
                         }
                     }
-                    button.btn.btn-secondary.round type="button" data-action="toggle-add" data-target="add-cat"
-                        aria-expanded="false" aria-label="Thêm danh mục mới" { (icon(ICON_FORM, 20)) }
+                    @if c.is_owner() {
+                        button.btn.btn-secondary.round type="button" data-action="toggle-add" data-target="add-cat"
+                            aria-expanded="false" aria-label="Thêm danh mục mới" { (icon(ICON_FORM, 20)) }
+                    }
                 }
-                div #add-cat .add-row hidden {
-                    label.sr for="f-newcat" { "Tên danh mục mới" }
-                    input #f-newcat .input.fld maxlength="30" enterkeyhint="done" placeholder="VD: Thú cưng, Hiếu hỉ…";
-                    button.btn.btn-primary type="button" data-action="add-category" { "Thêm" }
+                @if c.is_owner() {
+                    div #add-cat .add-row hidden {
+                        label.sr for="f-newcat" { "Tên danh mục mới" }
+                        input #f-newcat .input.fld maxlength="30" enterkeyhint="done" placeholder="VD: Thú cưng, Hiếu hỉ…";
+                        button.btn.btn-primary type="button" data-action="add-category" { "Thêm" }
+                    }
                 }
                 div.field-err data-err="categoryId" {}
             }

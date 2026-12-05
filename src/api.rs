@@ -470,6 +470,7 @@ struct CountRow {
 pub async fn create_category(mut req: Request, ctx: RouteContext<()>) -> ApiResult<Response> {
     let db = ctx.env.d1("DB")?;
     let c = auth::member(&req, &db).await?;
+    auth::require_owner(&c)?;
     let b: CategoryIn = body(&mut req).await?;
     let name = util::normalize_name(&b.name);
     let mut errs = Vec::new();
