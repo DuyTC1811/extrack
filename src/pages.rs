@@ -72,6 +72,22 @@ fn document(title: &str, body: Markup) -> Markup {
     }
 }
 
+/// Các tháng cho ô chọn tháng: 24 tháng gần nhất tới tháng hiện tại, mới nhất lên đầu.
+/// Tháng đang xem nằm ngoài khoảng đó (bấm ‹ › đi xa) thì thêm vào để vẫn hiện đúng.
+fn month_options(selected: Month) -> Vec<Month> {
+    let mut out = Vec::with_capacity(25);
+    let mut m = Month::current();
+    for _ in 0..24 {
+        out.push(m);
+        m = m.prev();
+    }
+    if !out.iter().any(|o| o.key() == selected.key()) {
+        out.push(selected);
+        out.sort_by_key(|o| -o.key());
+    }
+    out
+}
+
 /// Khung chung của 3 màn: header (tiêu đề, chọn tháng, avatar) + main + thanh tab dưới
 fn shell(c: &Ctx, tab: Tab, title: &str, month: Option<(Month, &str)>, main: Markup) -> Markup {
     let tabs = [
@@ -94,7 +110,15 @@ fn shell(c: &Ctx, tab: Tab, title: &str, month: Option<(Month, &str)>, main: Mar
                     @if let Some((m, base)) = month {
                         nav.month aria-label="Chọn tháng" {
                             a href={ (base) "?month=" (m.prev()) } aria-label="Tháng trước" { "‹" }
-                            span { (m.label()) }
+                            // Chạm vào nhãn tháng → mở danh sách chọn tháng (select trong suốt phủ lên trên)
+                            label.month-pick {
+                                span aria-hidden="true" { (m.label()) " ▾" }
+                                select.month-sel data-base=(base) aria-label="Chọn tháng" {
+                                    @for opt in month_options(m) {
+                                        option value=(opt) selected[opt.key() == m.key()] { (opt.label()) }
+                                    }
+                                }
+                            }
                             a href={ (base) "?month=" (m.next()) } aria-label="Tháng sau" { "›" }
                         }
                     }

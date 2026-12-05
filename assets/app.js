@@ -286,6 +286,12 @@ document.addEventListener('click', (e) => {
     if (more) loadMore(more);
 });
 
+// Chọn tháng ở header → tải lại màn hiện tại với tháng mới
+document.addEventListener('change', (e) => {
+    const sel = e.target.closest('.month-sel');
+    if (sel) location.href = `${sel.dataset.base}?month=${sel.value}`;
+});
+
 // Chạm nền tối ngoài sheet thì đóng
 document.addEventListener('click', (e) => {
     if (e.target.id === 'sheet') closeSheet();
