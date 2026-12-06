@@ -317,7 +317,30 @@ function initForm(form) {
     let idemKey = null; // giữ nguyên khi bấm Lưu lại sau lỗi mạng → server không ghi trùng
 
     const kind = () => $('input[name=kind]:checked', form).value;
-    const amount = () => Number(digits(amt.value) || 0);
+    // Ô số tiền nhận được phép cộng: "20.000+30.000" → 50.000. Mỗi số hạng được định dạng riêng,
+    // tổng hiện ở dòng gợi ý và được gộp lại thành một số khi rời ô hoặc nhấn Enter.
+    const isExpr = () => amt.value.includes('+');
+    const amount = () => Math.min(amt.value.split('+').reduce((s, t) => s + Number(digits(t) || 0), 0), 99_999_999_999);
+
+    function formatAmt() {
+        const raw = amt.value.replace(/[^\d+]/g, '').replace(/\++/g, '+').replace(/^\+/, '');
+        amt.value = raw.split('+').map((t) => (digits(t) ? Number(digits(t)).toLocaleString('vi-VN') : '')).join('+');
+    }
+
+    function collapseAmt() {
+        if (!isExpr()) return;
+        const n = amount();
+        amt.value = n ? n.toLocaleString('vi-VN') : '';
+    }
+
+    amt.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== '=') return;
+        if (e.key === '=' || isExpr()) {
+            e.preventDefault(); // Enter khi đang có phép cộng chỉ tính tổng, không lưu luôn
+            collapseAmt();
+            refresh();
+        }
+    });
     const catSelect = () => $(`#f-cat-${kind()}`, form);
 
     function paintDot(select) {
@@ -339,7 +362,7 @@ function initForm(form) {
     let painted = null;
 
     function paintSuggest(n) {
-        const show = n > 0 && n < 1000;
+        const show = !isExpr() && n > 0 && n < 1000;
         suggest.hidden = !show;
         quickRow.hidden = show;
         if (!show || n === painted) {
@@ -364,7 +387,7 @@ function initForm(form) {
         paintSuggest(n);
         const inc = kind() === 'income';
         hint.classList.remove('err');
-        hint.textContent = n ? short(n) + (inc ? ' thu vào' : ' chi ra') : 'Chạm để nhập';
+        hint.textContent = isExpr() ? `= ${n.toLocaleString('vi-VN')} ₫` : n ? short(n) + (inc ? ' thu vào' : ' chi ra') : 'Chạm để nhập';
         save.textContent = n ? `Lưu ${inc ? 'khoản thu' : 'khoản chi'} ${short(n)}` : 'Lưu vào sổ';
         $$('[data-date]', form).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.date === date.value)));
         dateShow.textContent = date.value ? date.value.split('-').reverse().join('/') : 'dd/mm/yyyy';
@@ -384,12 +407,13 @@ function initForm(form) {
     }
 
     form.addEventListener('input', (e) => {
-        if (e.target === amt) amt.value = digits(amt.value) ? Number(digits(amt.value)).toLocaleString('vi-VN') : '';
+        if (e.target === amt) formatAmt();
         if (!e.target.closest('.add-row')) idemKey = null; // nội dung đổi → lần Lưu sau là yêu cầu mới
         refresh();
     });
     form.addEventListener('change', (e) => {
         if (e.target.matches('.cat-pick select')) paintDot(e.target);
+        if (e.target === amt) collapseAmt(); // rời ô số tiền → 20.000+30.000 thành 50.000
         idemKey = null;
         refresh();
     });
