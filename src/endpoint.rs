@@ -742,6 +742,38 @@ pub async fn delete_transaction(req: Request, ctx: RouteContext<()>) -> ApiResul
     no_content()
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TxCategoryIn {
+    category_id: i64,
+}
+
+/// PATCH /api/v1/transactions/{id} {categoryId} — đổi danh mục; danh mục phải cùng hộ, cùng loại thu/chi
+pub async fn update_transaction(mut req: Request, ctx: RouteContext<()>) -> ApiResult<Response> {
+    let db = ctx.env.d1("DB")?;
+    let c = auth::member(&req, &db).await?;
+    let id = tx_id(&ctx);
+    let b: TxCategoryIn = body(&mut req).await?;
+    let rows = db
+        .prepare(
+            "UPDATE transactions SET category_id = ?3
+             WHERE id = ?1 AND household_id = ?2 AND deleted_at IS NULL
+               AND EXISTS (SELECT 1 FROM category c
+                           WHERE c.id = ?3 AND c.household_id = ?2
+                             AND c.kind = transactions.kind AND c.archived_at IS NULL)
+             RETURNING id",
+        )
+        .bind(&[n(id), n(c.hh), n(b.category_id)])?
+        .all()
+        .await?
+        .results::<IdRow>()?;
+    let tx = get_tx(&db, c.hh, id).await?.ok_or_else(not_found)?;
+    if rows.is_empty() {
+        return Err(ApiError::validation(&[("categoryId", "Danh mục không hợp lệ")]));
+    }
+    json(200, &tx.json())
+}
+
 /// POST /api/v1/transactions/{id}/restore — Hoàn tác
 pub async fn restore_transaction(req: Request, ctx: RouteContext<()>) -> ApiResult<Response> {
     let db = ctx.env.d1("DB")?;

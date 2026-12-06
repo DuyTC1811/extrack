@@ -159,7 +159,11 @@ fn tx_template() -> Markup {
                 div.card.kv {
                     div { span { "Loại" } span data-f="kindLabel" {} }
                     div { span { "Ngày" } span data-f="dateLabel" {} }
-                    div { span { "Danh mục" } span data-f="cat" {} }
+                    // Chạm để đổi danh mục (mở bảng chọn có tìm kiếm)
+                    button.kv-edit type="button" data-action="tx-cat" aria-label="Đổi danh mục" {
+                        span { "Danh mục" }
+                        span { span data-f="cat" {} " ✎" }
+                    }
                     div { span { "Ai chi/thu" } span data-f="who" {} }
                 }
                 div.sheet-actions {
@@ -178,6 +182,8 @@ fn tx_row(t: &TxRow) -> Markup {
         "id": t.id,
         "title": title,
         "cat": t.category_name,
+        "catId": t.category_id,
+        "kind": t.kind,
         "who": t.member_name,
         "kindLabel":
         if income {

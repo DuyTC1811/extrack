@@ -63,6 +63,7 @@ endpoint_handlers! {
     // Màn Sao kê
     tx_list => endpoint::list_transactions,
     tx_delete => endpoint::delete_transaction,
+    tx_update => endpoint::update_transaction,
     tx_restore => endpoint::restore_transaction,
     // Màn Báo cáo
     report_expense => endpoint::expense_report,
@@ -126,6 +127,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         // ---------- 2. Màn Sao kê ----------
         .get_async("/api/v1/transactions", tx_list)
         .delete_async("/api/v1/transactions/:id", tx_delete)
+        .patch_async("/api/v1/transactions/:id", tx_update)
         .post_async("/api/v1/transactions/:id/restore", tx_restore)
         // ---------- 3. Màn Báo cáo ----------
         .get_async("/api/v1/reports/expense-by-category", report_expense)
