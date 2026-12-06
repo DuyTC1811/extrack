@@ -114,6 +114,10 @@ function openSheet(content) {
     if (!sheet) return;
     sheet.replaceChildren(content);
     if (!sheet.open) sheet.showModal();
+    // showModal tự focus nút đầu tiên (VD dòng Danh mục) → hiện khung viền như đang chọn.
+    // Đưa focus về chính bảng; nơi nào cần ô nhập (tìm danh mục) sẽ tự focus sau.
+    sheet.tabIndex = -1;
+    sheet.focus({preventScroll: true});
 }
 
 const closeSheet = () => {

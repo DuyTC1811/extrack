@@ -1071,6 +1071,10 @@ fieldset {
     border-radius: 28px 28px 0 0
 }
 
+.sheet:focus {
+    outline: none
+}
+
 .sheet::backdrop {
     background: rgba(32, 30, 29, .45)
 }
